@@ -1,14 +1,22 @@
 import httpx
 
-def main():
-    url = "http://localhost:11434/api/chat"
-    payload = {"model": "llama3.2:3b", "messages": [{"role": "user", "content": "your question"}], "stream": False}
+LLM_URL="http://localhost:11434/api/chat"
+LLM_MODEL="llama3.2:3b"
 
-    response = httpx.post(url, json=payload, timeout=120.0)
+def chat(messages):
+    payload = {"model":LLM_MODEL, "messages": messages, "stream": False}
+    response = httpx.post(LLM_URL, json=payload, timeout=120.0)
     response.raise_for_status()
 
-    print(response.status_code)
-    print(response.json()["message"]["content"])
+    return response.json()["message"]["content"]
 
+def main():
+    messages = [{"role": "user", "content": "Hello Ollama! How are you?"}]
+    while True:
+        model_res = chat(messages)
+        messages.append({"role": "assistant", "content": model_res})
+        print(model_res)
+        i = input()
+        messages.append({"role": "user", "content": i})
 
 main()
