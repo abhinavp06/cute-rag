@@ -3,6 +3,10 @@ import sys
 from pathlib import Path
 
 import httpx
+import uvicorn
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 LLM_URL="http://localhost:11434/api/chat"
 LLM_MODEL="llama3.2:3b"
@@ -10,6 +14,7 @@ LLM_EMBEDDING_URL="http://localhost:11434/api/embed"
 LLM_EMBEDDING_MODEL="nomic-embed-text"
 DOCS_DIR=Path("docs")
 STORE_PATH=Path("store.json")
+SYSTEM_MESSAGE={"role": "system", "content": "Answer using only the provided context. If the answer isn't there, say you don't know."}
 
 def similarity(a, b):
     total = 0
@@ -65,19 +70,23 @@ def rewrite(question, messages):
         {"role": "user", "content": f"Conversation:\n{history}\n\nLast question: {question}"},
     ])
 
+def answer(question, messages):
+    search_query = rewrite(question, messages)
+    results = search(search_query)
+    context = "\n\n".join(entry["text"] for score, entry in results)
+    prompt = f"Context:\n{context}\n\nQuestion: {question}"
+
+    model_res = chat(messages + [{"role": "user", "content": prompt}])
+    return model_res, search_query, results
+
 def main():
-    messages = [{"role": "system", "content": "Answer using only the provided context. If the answer isn't there, say you don't know."}]
+    messages = [SYSTEM_MESSAGE]
     while True:
         question = input("USER-> ")
         if question.strip().lower() == "exit":
             break
 
-        search_query = rewrite(question, messages)
-        results = search(search_query)
-        context = "\n\n".join(entry["text"] for score, entry in results)
-        prompt = f"Context:\n{context}\n\nQuestion: {question}"
-
-        model_res = chat(messages + [{"role": "user", "content": prompt}])
+        model_res, search_query, results = answer(question, messages)
         messages.append({"role": "user", "content": question})
         messages.append({"role": "assistant", "content": model_res})
 
@@ -89,9 +98,32 @@ def main():
             print(f"  {score:.2f}  {entry['source']}: {heading}")
         print()
 
+app = FastAPI()
+
+class Ask(BaseModel):
+    question: str
+    history: list[dict]
+
+@app.get("/")
+def page():
+    return FileResponse("index.html")
+
+@app.post("/api/chat")
+def api_chat(ask: Ask):
+    model_res, search_query, results = answer(ask.question, [SYSTEM_MESSAGE] + ask.history)
+
+    sources = []
+    for score, entry in results:
+        heading = entry["text"].splitlines()[0]
+        sources.append({"score": score, "source": entry["source"], "heading": heading})
+
+    return {"answer": model_res, "searched": search_query, "sources": sources}
+
 try:
     if "ingest" in sys.argv:
         ingest()
+    elif "serve" in sys.argv:
+        uvicorn.run(app, host="127.0.0.1", port=8000)
     else:
         main()
 except (KeyboardInterrupt, EOFError):
