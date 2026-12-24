@@ -5,6 +5,13 @@ LLM_MODEL="llama3.2:3b"
 LLM_EMBEDDING_URL="http://localhost:11434/api/embed"
 LLM_EMBEDDING_MODEL="nomic-embed-text"
 
+def embed(text):
+    payload = {"model": LLM_EMBEDDING_MODEL, "input": text}
+    response = httpx.post(LLM_EMBEDDING_URL, json=payload, timeout=120.0)
+    response.raise_for_status()
+
+    return response.json()["embeddings"][0]
+
 def chat(messages):
     payload = {"model":LLM_MODEL, "messages": messages, "stream": False}
     response = httpx.post(LLM_URL, json=payload, timeout=120.0)
