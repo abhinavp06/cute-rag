@@ -14,6 +14,7 @@ LLM_EMBEDDING_URL="http://localhost:11434/api/embed"
 LLM_EMBEDDING_MODEL="nomic-embed-text"
 DOCS_DIR=Path("docs")
 STORE_PATH=Path("store.json")
+EVAL_PATH=Path("eval.json")
 SYSTEM_MESSAGE={"role": "system", "content": "Answer using only the provided context. If the answer isn't there, say you don't know."}
 
 def similarity(a, b):
@@ -79,6 +80,27 @@ def answer(question, messages):
     model_res = chat(messages + [{"role": "user", "content": prompt}])
     return model_res, search_query, results
 
+def evaluate():
+    cases = json.loads(EVAL_PATH.read_text())
+    hits = 0
+    for case in cases:
+        search_query = rewrite(case["question"], [SYSTEM_MESSAGE] + case["history"])
+        results = search(search_query)
+        headings = [entry["text"].splitlines()[0] for score, entry in results]
+
+        passed = case["expected"] in headings
+        if passed:
+            hits += 1
+
+        print(f"{'PASS' if passed else 'FAIL'}  {case['question']}")
+        if search_query != case["question"]:
+            print(f"      searched: {search_query}")
+        if not passed:
+            print(f"      expected: {case['expected']}")
+            print(f"      found:    {', '.join(headings)}")
+
+    print(f"\nhit rate: {hits}/{len(cases)}")
+
 def main():
     messages = [SYSTEM_MESSAGE]
     while True:
@@ -122,6 +144,8 @@ def api_chat(ask: Ask):
 try:
     if "ingest" in sys.argv:
         ingest()
+    elif "eval" in sys.argv:
+        evaluate()
     elif "serve" in sys.argv:
         uvicorn.run(app, host="127.0.0.1", port=8000)
     else:

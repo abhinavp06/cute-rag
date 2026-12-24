@@ -1,0 +1,21 @@
+[
+  {"question": "What is cute-lb?", "history": [], "expected": "# cute-lb"},
+  {"question": "how long can a client wait in the queue?", "history": [], "expected": "The limits"},
+  {"question": "how do I configure cute-lb?", "history": [], "expected": "Configuration"},
+  {"question": "who is allowed to write to the live list?", "history": [], "expected": "Rules"},
+  {"question": "what happens when one side is slower than the other?", "history": [], "expected": "When one side is slower"},
+  {"question": "what happens when all backends are down?", "history": [], "expected": "Getting out of the queue"},
+
+  {"question": "how long can a client wait in the queue?",
+   "history": [{"role": "user", "content": "What is cute-lb?"},
+               {"role": "assistant", "content": "cute-lb is a simple Layer 4 (TCP) load balancer written in Go."}],
+   "expected": "The limits"},
+  {"question": "why is it that long?",
+   "history": [{"role": "user", "content": "how long can a client wait in the queue?"},
+               {"role": "assistant", "content": "Up to 5 seconds."}],
+   "expected": "The limits"},
+  {"question": "how often does it run?",
+   "history": [{"role": "user", "content": "What is CHILL?"},
+               {"role": "assistant", "content": "CHILL watches backends.yaml, pings backends and advises HOT."}],
+   "expected": "Philosophy: HOT and CHILL"}
+]
