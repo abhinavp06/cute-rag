@@ -2,6 +2,8 @@ import httpx
 
 LLM_URL="http://localhost:11434/api/chat"
 LLM_MODEL="llama3.2:3b"
+LLM_EMBEDDING_URL="http://localhost:11434/api/embed"
+LLM_EMBEDDING_MODEL="nomic-embed-text"
 
 def chat(messages):
     payload = {"model":LLM_MODEL, "messages": messages, "stream": False}
