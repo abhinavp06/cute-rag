@@ -24,6 +24,17 @@ def embed(text):
 
     return response.json()["embeddings"][0]
 
+def search(question, top_k=3):
+    store = json.loads(STORE_PATH.read_text())
+    question_vector = embed("search_query: " + question)
+
+    scored = []
+    for entry in store:
+        scored.append((similarity(question_vector, entry["vector"]), entry))
+
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return scored[:top_k]
+
 def chat(messages):
     payload = {"model":LLM_MODEL, "messages": messages, "stream": False}
     response = httpx.post(LLM_URL, json=payload, timeout=120.0)
