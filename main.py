@@ -36,7 +36,7 @@ def search(question, top_k=3):
     return scored[:top_k]
 
 def chat(messages):
-    payload = {"model":LLM_MODEL, "messages": messages, "stream": False}
+    payload = {"model":LLM_MODEL, "messages": messages, "stream": False, "options": {"temperature": 0}}
     response = httpx.post(LLM_URL, json=payload, timeout=120.0)
     response.raise_for_status()
 
