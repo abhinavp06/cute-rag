@@ -56,15 +56,26 @@ def ingest():
     print(f"stored {len(store)} chunks")
 
 def main():
-    messages = [{"role": "user", "content": "Hello Ollama! How are you?"}]
+    messages = [{"role": "system", "content": "Answer using only the provided context. If the answer isn't there, say you don't know."}]
     while True:
-        model_res = chat(messages)
-        messages.append({"role": "assistant", "content": model_res})
-        print(f"\nMODEL-> {model_res}\n")
-        i = input("USER-> ")
-        if i.strip().lower() == "exit":
+        question = input("USER-> ")
+        if question.strip().lower() == "exit":
             break
-        messages.append({"role": "user", "content": i})
+
+        results = search(question)
+        context = "\n\n".join(entry["text"] for score, entry in results)
+        prompt = f"Context:\n{context}\n\nQuestion: {question}"
+
+        model_res = chat(messages + [{"role": "user", "content": prompt}])
+        messages.append({"role": "user", "content": question})
+        messages.append({"role": "assistant", "content": model_res})
+
+        print(f"\nMODEL-> {model_res}\n")
+        print("SOURCES->")
+        for score, entry in results:
+            heading = entry["text"].splitlines()[0]
+            print(f"  {score:.2f}  {entry['source']}: {heading}")
+        print()
 
 try:
     if "ingest" in sys.argv:
