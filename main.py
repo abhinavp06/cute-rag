@@ -17,6 +17,11 @@ def main():
         messages.append({"role": "assistant", "content": model_res})
         print(f"\nMODEL-> {model_res}\n")
         i = input("USER-> ")
+        if i.strip().lower() == "exit":
+            break
         messages.append({"role": "user", "content": i})
 
-main()
+try:
+    main()
+except (KeyboardInterrupt, EOFError):
+    print("\nBye!")
