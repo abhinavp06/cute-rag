@@ -11,6 +11,12 @@ LLM_EMBEDDING_MODEL="nomic-embed-text"
 DOCS_DIR=Path("docs")
 STORE_PATH=Path("store.json")
 
+def similarity(a, b):
+    total = 0
+    for i in range(len(a)):
+        total += a[i] * b[i]
+    return total
+
 def embed(text):
     payload = {"model": LLM_EMBEDDING_MODEL, "input": text}
     response = httpx.post(LLM_EMBEDDING_URL, json=payload, timeout=120.0)
