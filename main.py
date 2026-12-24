@@ -55,6 +55,16 @@ def ingest():
     STORE_PATH.write_text(json.dumps(store))
     print(f"stored {len(store)} chunks")
 
+def rewrite(question, messages):
+    if len(messages) == 1:
+        return question
+
+    history = "\n".join(f"{m['role']}: {m['content']}" for m in messages[1:])
+    return chat([
+        {"role": "system", "content": "Rewrite the user's last question so it makes sense on its own, using the conversation to replace words like 'it' or 'that'. If it already makes sense on its own, return it unchanged. Do not answer it. Return only the question."},
+        {"role": "user", "content": f"Conversation:\n{history}\n\nLast question: {question}"},
+    ])
+
 def main():
     messages = [{"role": "system", "content": "Answer using only the provided context. If the answer isn't there, say you don't know."}]
     while True:
@@ -62,7 +72,8 @@ def main():
         if question.strip().lower() == "exit":
             break
 
-        results = search(question)
+        search_query = rewrite(question, messages)
+        results = search(search_query)
         context = "\n\n".join(entry["text"] for score, entry in results)
         prompt = f"Context:\n{context}\n\nQuestion: {question}"
 
@@ -71,6 +82,7 @@ def main():
         messages.append({"role": "assistant", "content": model_res})
 
         print(f"\nMODEL-> {model_res}\n")
+        print(f"SEARCHED-> {search_query}")
         print("SOURCES->")
         for score, entry in results:
             heading = entry["text"].splitlines()[0]
