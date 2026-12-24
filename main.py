@@ -15,8 +15,8 @@ def main():
     while True:
         model_res = chat(messages)
         messages.append({"role": "assistant", "content": model_res})
-        print(model_res)
-        i = input()
+        print(f"\nMODEL-> {model_res}\n")
+        i = input("USER-> ")
         messages.append({"role": "user", "content": i})
 
 main()
